@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b0e;color:#eee;font:15px system-ui,sans-serif;padding:16px;max-width:620px;margin:auto}
+h2,h3{margin:22px 0 10px}label{display:block;margin:10px 0;color:#aaa;font-size:13px}
+input[type=text],input[type=number],input[type=password],select{width:100%;padding:11px;background:#16161c;border:1px solid #2c2c35;border-radius:10px;color:#fff;font-size:15px;margin-top:4px}
+input[type=color]{width:100%;height:42px;margin-top:4px;background:none;border:0}
+.r{display:flex;gap:8px;align-items:center}.r input[type=text]{flex:1}
+button{background:#23232c;color:#fff;border:1px solid #34343f;border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer}
+button.p{background:#fff;color:#000;font-weight:700;width:100%;padding:14px;margin-top:16px}
+.c{border:1px solid #2c2c35;border-radius:14px;padding:6px 14px 14px;margin-bottom:12px}
+#m{position:sticky;bottom:0;background:#0b0b0e;padding:8px 0;color:#9f9}
+</style></head><body>
+<h2>Panel profilu</h2>
+<details id="cfg"><summary>Połączenie z GitHub</summary>
+<label>Użytkownik<input type="text" id="o"></label><label>Repozytorium<input type="text" id="rp"></label>
+<label>Branch<input type="text" id="br" value="main"></label>
+<label>Token (Fine-grained, uprawnienie Contents: Read and write)<input type="password" id="tk"></label>
+<button onclick="conn()">Zapisz i wczytaj</button></details>
+<div id="f"></div><div id="m"></div>
+<script>
+let S={},sha=null,G=JSON.parse(localStorage.gh||'{}');
+const $=i=>document.getElementById(i),msg=t=>$('m').textContent=t;
+['o','rp','br','tk'].forEach(i=>{if(G[i])$(i).value=G[i]});
+const hd=()=>({Authorization:'Bearer '+G.tk,Accept:'application/vnd.github+json'});
+const api=p=>`https://api.github.com/repos/${G.o}/${G.rp}/contents/${p}`;
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+function conn(){G={o:$('o').value.trim(),rp:$('rp').value.trim(),br:$('br').value.trim()||'main',tk:$('tk').value.trim()};localStorage.gh=JSON.stringify(G);load()}
+async function load(){
+ try{
+  if(G.tk){const r=await fetch(api('config.json')+'?ref='+G.br,{headers:hd()});if(!r.ok)throw 0;const j=await r.json();sha=j.sha;S=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}
+  else S=await (await fetch('config.json?'+Date.now())).json();
+  render();msg(G.tk?'Wczytano z GitHub.':'Wpisz dane GitHub, aby zapisywać.')
+ }catch{msg('Nie udało się wczytać. Sprawdź użytkownika, repo i token.')}
+}
+const g=p=>p.split('.').reduce((o,k)=>o?.[k],S);
+function s(p,v){const k=p.split('.'),l=k.pop();k.reduce((o,i)=>o[i],S)[l]=v}
+function f(p,l,t='text'){const v=g(p)??'';
+ if(t=='chk')return`<label class=r><input type=checkbox ${v?'checked':''} onchange="s('${p}',this.checked)"> ${l}</label>`;
+ if(t=='bg')return`<label>${l}<select onchange="s('${p}',this.value)">${['stars','falling','none'].map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+ const u=t=='img'||t=='aud';
+ return`<label>${l}<span class=r><input type="${t=='color'?'color':t=='num'?'number':'text'}" value="${String(v).replace(/"/g,'&quot;')}" oninput="s('${p}',${t=='num'?'+this.value':'this.value'})">${u?`<button type=button onclick="up('${p}','${t}')">Wgraj</button>`:''}</span></label>`}
+function list(k,T,fs){return`<h3>${T}</h3>`+S[k].map((o,i)=>`<div class=c>${fs.map(([n,l,t])=>f(`${k}.${i}.${n}`,l,t)).join('')}<div class=r><button onclick="mv('${k}',${i},-1)">↑</button><button onclick="mv('${k}',${i},1)">↓</button><button onclick="del('${k}',${i})">Usuń</button></div></div>`).join('')+`<button onclick="add('${k}')">+ Dodaj</button>`}
+function render(){
+ S.music=S.music||{};S.background=S.background||{};S.socials=S.socials||[];S.links=S.links||[];
+ $('f').innerHTML=`<h3>Profil</h3>${f('name','Nazwa')}${f('flag','Flaga (emoji)')}${f('verified','Weryfikacja','chk')}${f('bio','Opis')}${f('followers','Followersi')}${f('location','Lokalizacja')}${f('views','Wyświetlenia (puste = ukryj)')}${f('avatar','Zdjęcie profilowe','img')}${f('accent','Kolor akcentu','color')}${f('footer','Stopka')}
+ <h3>Muzyka</h3>${f('music.src','Plik mp3','aud')}${f('music.volume','Głośność (0–100)','num')}
+ <h3>Tło</h3>${f('background.type','Typ (stars = gwiazdy, falling = spadające logo)','bg')}${f('background.color','Kolor tła','color')}${f('background.image','Logo do spadania','img')}${f('background.count','Ilość','num')}${f('background.speed','Prędkość','num')}${f('background.size','Rozmiar logo','num')}
+ ${list('socials','Ikony social (np. discord, tiktok, instagram, youtube, web)',[['type','Nazwa ikony'],['url','Link']])}
+ ${list('links','Linki',[['title','Tytuł'],['desc','Opis'],['url','Link'],['image','Obrazek','img'],['big','Duży kafelek','chk']])}
+ <button class=p onclick="save()">Zapisz na GitHub</button><button onclick="dl()" style="width:100%;margin-top:8px">Pobierz config.json</button>`}
+function add(k){S[k].push(k=='socials'?{type:'',url:''}:{title:'',desc:'',url:'',image:'',big:false});render()}
+function del(k,i){S[k].splice(i,1);render()}
+function mv(k,i,d){const a=S[k],j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+async function put(path,content,sh){const r=await fetch(api(path),{method:'PUT',headers:hd(),body:JSON.stringify({message:'panel: '+path,content,branch:G.br,sha:sh||undefined})});if(!r.ok)throw 0;return r.json()}
+async function save(){
+ if(!G.tk)return msg('Najpierw podaj dane GitHub.');
+ try{msg('Zapisuję...');const j=await put('config.json',b64(JSON.stringify(S,null,2)),sha);sha=j.content.sha;msg('Zapisano. Strona odświeży się w ok. minutę.')}
+ catch{msg('Błąd zapisu. Sprawdź token i uprawnienia.')}
+}
+function up(p,t){
+ if(!G.tk)return msg('Najpierw podaj dane GitHub.');
+ const i=document.createElement('input');i.type='file';i.accept=t=='aud'?'audio/*':'image/*';
+ i.onchange=()=>{const fl=i.files[0],fr=new FileReader();fr.onload=async()=>{
+  try{msg('Wgrywam '+fl.name+'...');const n='assets/'+Date.now()+'-'+fl.name.replace(/[^\w.-]/g,'_');await put(n,fr.result.split(',')[1]);s(p,n);render();msg('Wgrano. Kliknij Zapisz na GitHub.')}
+  catch{msg('Błąd wgrywania (limit pliku ok. 25 MB).')}};fr.readAsDataURL(fl)};i.click()}
+function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)]));a.download='config.json';a.click()}
+load();
+</script></body></html>

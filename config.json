@@ -1,0 +1,23 @@
+{
+  "name": "MAKSREPLIKA",
+  "flag": "🇵🇱",
+  "verified": true,
+  "bio": "Findsy, QC i wszystko do następnego haulu.",
+  "followers": "3,5k followers",
+  "location": "Shenzhen, China",
+  "views": "",
+  "avatar": "",
+  "accent": "#ffffff",
+  "footer": "MAKSREPLIKA",
+  "music": { "src": "", "volume": 70 },
+  "background": { "type": "stars", "color": "#000000", "image": "", "count": 90, "speed": 1, "size": 32 },
+  "socials": [
+    { "type": "discord", "url": "https://discord.gg/" },
+    { "type": "tiktok", "url": "https://tiktok.com/" }
+  ],
+  "links": [
+    { "title": "Znajdź swój następny item", "desc": "Find Engine", "url": "https://example.com", "image": "", "big": true },
+    { "title": "Register Link -25%", "desc": "Opis oferty", "url": "https://example.com", "image": "", "big": false },
+    { "title": "My Discord", "desc": "Dołącz do nas", "url": "https://discord.gg/", "image": "", "big": false }
+  ]
+}
